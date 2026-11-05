@@ -1,6 +1,6 @@
 # PCBSchemaGen: Benchmarks, Verifier and Refinement Code
 
-Code and data for *PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Board (PCB)
+Code and data for *PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Boards (PCB)
 Schematic Design with Structured Verification* (NeurIPS 2026, [arXiv:2602.00510](https://arxiv.org/abs/2602.00510)).
 
 The benchmarks are also on Hugging Face:
@@ -156,7 +156,7 @@ datasheets used to build the KG are cited, not redistributed.
 
 ```bibtex
 @inproceedings{zou2026pcbschemagen,
-  title     = {PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Board (PCB)
+  title     = {PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Boards (PCB)
                Schematic Design with Structured Verification},
   author    = {Zou, Huanghaohe and Han, Peng and Nazerian, Emad and
                Zhang, Mafu and Guo, Zhicheng and Huang, Alex Q.},
