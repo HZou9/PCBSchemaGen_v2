@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+ws_*/
+results/
+.xdg/
+*_results/
+topo_cache/
+rule_cache/
+feedback_runs/
+.env

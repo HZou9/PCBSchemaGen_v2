@@ -1,0 +1,69 @@
+# Role Compatibility Table for Layer 1b (Role-Preserving Net Matching)
+#
+# For each protocol role, defines which other roles it can be connected to
+# on the same net. Used to verify that LLM-generated circuits connect
+# protocol signals correctly (e.g., SDA to SDA, UART TX to UART RX).
+
+# Same-role connections (most protocols): A pin with role X can connect
+# to other pins with role X
+same_role:
+  - i2c_sda
+  - i2c_scl
+  - spi_mosi
+  - spi_miso
+  - spi_sck
+  - spi_cs
+  - can_h
+  - can_l
+  - rs485_a
+  - rs485_b
+  - usb_dp
+  - usb_dm
+  - supply_vdd
+  - supply_gnd
+  - primary_vdd
+  - primary_gnd
+  - secondary_vdd
+  - secondary_gnd
+  - sense_plus
+  - sense_minus
+
+# Cross-role connections (TX connects to RX, etc.)
+cross_pairs:
+  uart_tx: [uart_rx]
+  uart_rx: [uart_tx]
+  can_txd: [can_rxd]
+  can_rxd: [can_txd]
+  reset_out: [reset_in]
+  clk_out: [clk_in, osc_in]
+  osc_out: [crystal]
+  osc_in: [crystal]
+
+# Roles that are compatible with anything (generic I/O)
+wildcard_roles:
+  - logic_in
+  - logic_out
+  - gpio
+  - passive_terminal
+  - mosfet_gate
+  - mosfet_drain
+  - mosfet_source
+  - mosfet_kelvin_source
+  - diode_anode
+  - diode_cathode
+  - out
+  - out_plus
+  - out_minus
+
+# Roles that are output-only (one driver per net when connected)
+output_roles:
+  - uart_tx
+  - can_txd
+  - spi_miso  # slave output
+  - clk_out
+  - reset_out
+
+# Roles that are input-only (can have multiple on same net)
+input_roles:
+  - uart_rx
+  - can_rxd

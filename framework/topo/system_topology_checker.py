@@ -527,9 +527,9 @@ def _verify_sync_buck(power_graph, snapshot):
     Verify synchronous buck converter topology.
 
     Expected connections:
-    - Q1 (HS): Drain -> VIN/VBUS, Source -> VSW
-    - Q2 (LS): Drain -> VSW, Source -> GND/PGND
-    - Inductor: Terminal_A -> VSW, Terminal_B -> VOUT
+    - Q1 (HS): Drain → VIN/VBUS, Source → VSW
+    - Q2 (LS): Drain → VSW, Source → GND/PGND
+    - Inductor: Terminal_A → VSW, Terminal_B → VOUT
 
     Key verification:
     1. Find VSW node (common to Q1.Source, Q2.Drain, and Inductor.Terminal_A)
@@ -641,9 +641,9 @@ def _verify_sync_boost(power_graph, snapshot):
     Verify synchronous boost converter topology.
 
     Expected connections:
-    - Inductor: Terminal_A -> VIN, Terminal_B -> VSW
-    - Q1 (LS/main switch): Drain -> VSW, Source -> GND
-    - Q2 (HS/sync rectifier): Drain -> VOUT, Source -> VSW
+    - Inductor: Terminal_A → VIN, Terminal_B → VSW
+    - Q1 (LS/main switch): Drain → VSW, Source → GND
+    - Q2 (HS/sync rectifier): Drain → VOUT, Source → VSW
     """
     errors = []
     mosfets = power_graph['mosfets']

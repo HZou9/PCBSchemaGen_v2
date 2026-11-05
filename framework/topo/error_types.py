@@ -88,9 +88,9 @@ class VerificationError:
         """Generate human/LLM-readable feedback string."""
         parts = [f"[{self.severity.upper()}] {self.message}"]
         if self.recurrent:
-            parts.append("  [!] This error persisted from a previous attempt.")
+            parts.append("  ⚠ This error persisted from a previous attempt.")
         if include_suggestion and self.suggestion:
-            parts.append(f"  -> Suggestion: {self.suggestion}")
+            parts.append(f"  → Suggestion: {self.suggestion}")
         return "\n".join(parts)
 
 
@@ -125,7 +125,7 @@ def compute_reward_from_errors(
     if not erc_ok:
         return REWARD_SYNTAX_OK
 
-    # Passed ERC - now check topology phases
+    # Passed ERC — now check topology phases
     if kg_errors:
         # Partial credit: fewer KG errors = closer to 0.7
         max_kg = 10  # normalization cap

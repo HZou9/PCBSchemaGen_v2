@@ -1,2 +1,8 @@
 networkx>=3.0
 pyyaml>=6.0
+numpy>=1.24
+pandas>=2.0
+openai>=1.0
+skidl==2.2.0
+# board calibration only
+datasets>=2.18

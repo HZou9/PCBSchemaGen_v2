@@ -1,0 +1,212 @@
+# Design Rules Knowledge Base
+# Rules are auto-triggered based on component attributes from KG data.
+# No task_id hardcoding — triggers use subcategory, pin_roles, and flags.
+
+# --- Universal rules: always injected (system message) ---
+universal:
+  - name: library_convention
+    content: |
+      Use "test" library for all parts: Part("test", "PartName", footprint="test:FootprintName").
+      Use pin NUMBERS, not names: u1[1] += vdd (more robust across variants).
+
+  - name: nc_handling
+    content: |
+      Mark unused pins as NC: u1[11] += NC.
+      ONLY mark pins that actually exist on the component. Some ICs have non-contiguous pin numbers (e.g., ACS37010 has pins 1,4,5,6,7,8 — no pins 2,3). Do NOT write NC for non-existent pins.
+
+  - name: erc_requirement
+    content: |
+      Code must end with ERC(). Do NOT include generate_netlist() or generate_pcb().
+
+  - name: decoupling_caps
+    content: |
+      Every IC needs 100nF decoupling between VDD and GND pins.
+
+  - name: passive_instantiation
+    content: |
+      Instantiate Part templates: r1 = Part("test", "R", value="10k", footprint="test:R_0805").
+      For multiple passives, use TEMPLATE: R_0805 = Part("test", "R", TEMPLATE, footprint="test:R_0805"); r1 = R_0805(value="10k").
+
+  - name: footprint_naming
+    content: |
+      IC footprints match the part name: footprint="test:UCC5390E" for Part("test", "UCC5390E").
+      Passive footprints: R_0805, C_0805, L_0805, L_1212, D_SOD123, D_SMA.
+
+  - name: standard_values
+    content: |
+      Use standard E24 resistor values (1k, 2.2k, 4.7k, 10k, 47k, 100k).
+      Capacitor values: 100nF (decoupling), 1uF, 10uF, 100uF.
+
+  - name: do_not_write_after_code
+    content: |
+      Do NOT write anything after the ```python code block. End with ERC() inside the block.
+
+  - name: skidl_syntax_reference
+    content: |
+      ## SKiDL Syntax Reference
+      Below is a minimal working example showing the correct SKiDL API patterns.
+      Study the Net/Part/pin syntax carefully — use this as your coding reference.
+
+      ```python
+      from skidl import *
+
+      # Define nets (signals, power rails, ground)
+      vin   = Net("VIN")
+      vout  = Net("VOUT")
+      vdd   = Net("VDD")
+      gnd   = Net("GND")
+
+      # Instantiate IC (always use "test" library + pin numbers)
+      u1 = Part("test", "LM5164", footprint="test:LM5164")
+      u1[1] += vin      # pin 1 = VIN
+      u1[2] += gnd      # pin 2 = GND
+      u1[3] += vout     # pin 3 = SW
+      u1[4] += NC       # pin 4 = unused → mark NC
+
+      # Instantiate passives via TEMPLATE for multiple instances
+      R_0805 = Part("test", "R", TEMPLATE, footprint="test:R_0805")
+      r1 = R_0805(value="10k")
+      r2 = R_0805(value="4.7k")
+
+      C_0805 = Part("test", "C", TEMPLATE, footprint="test:C_0805")
+      c1 = C_0805(value="100nF")
+
+      # Connect: resistor divider VIN → R1 → R2 → GND
+      vin  += r1[1]
+      r1[2] += r2[1]
+      r2[2] += gnd
+
+      # Connect: decoupling cap between VDD and GND
+      c1[1] += vdd
+      c1[2] += gnd
+
+      # Multiple pins to same net (MOSFET packages with parallel pins)
+      # q1[3,4,5,6] += source_net
+
+      ERC()
+      ```
+
+# --- Triggered rules: injected when component attributes match ---
+triggered:
+  - name: kelvin_source
+    trigger:
+      type: pin_role_present
+      role: mosfet_kelvin_source
+    content: |
+      ## Kelvin Source Rule
+      Gate driver return (GND2/VS) MUST connect to the MOSFET Kelvin Source (KS) pin, NOT the power Source pin.
+      ```python
+      drv[7] += q[3]   # Driver GND2 → MOSFET Kelvin Source (CORRECT)
+      # drv[7] += q[2]  # Driver GND2 → MOSFET Source (WRONG!)
+      ```
+
+  - name: gate_resistor
+    trigger:
+      type: subcategory_present
+      subcategories: [gate_driver, isolated_gate_driver, bootstrap_gate_driver]
+    content: |
+      ## Gate Resistor Rule
+      Gate driver output MUST go through a series resistor to the MOSFET gate.
+      For separate turn-on/turn-off speed control, use two resistors with anti-parallel diodes.
+      ```python
+      drv[6] += r_gate[1]   # Driver OUT → gate resistor
+      r_gate[2] += q[4]     # gate resistor → MOSFET Gate
+      ```
+
+  - name: isolation_domain
+    trigger:
+      type: isolation_barrier_present
+    content: |
+      ## Isolation Domain Rule
+      Components with isolation barriers MUST have separate GND nets per domain.
+      ```python
+      gnd_pri = Net("GND_PRI")        # Primary side
+      gnd_sec_hs = Net("GND_SEC_HS")  # High-side secondary
+      gnd_sec_ls = Net("GND_SEC_LS")  # Low-side secondary
+      ```
+      Do NOT connect primary and secondary GND together.
+
+  - name: unique_net_names
+    trigger:
+      type: duplicate_component
+    content: |
+      ## Unique Net Names Rule
+      Multiple instances of the same component MUST use unique net names with suffixes.
+      ```python
+      vsw_1 = Net("VSW_1")   # Half-bridge 1
+      vsw_2 = Net("VSW_2")   # Half-bridge 2
+      ```
+
+  - name: vbus_decoupling
+    trigger:
+      type: duplicate_mosfet
+    content: |
+      ## VBUS Decoupling Rule
+      Half-bridge or multi-MOSFET power stages with high dv/dt need ≥8 decoupling capacitors on the VBUS net.
+      ```python
+      for i in range(8):
+          c = Part("test", "C", value="100nF", footprint="test:C_0805")
+          c[1] += vbus_p
+          c[2] += pgnd
+      ```
+
+  - name: mosfet_parallel_pins
+    trigger:
+      type: subcategory_present
+      subcategories: [sic_mosfet, silicon_mosfet, gan_fet]
+    content: |
+      ## MOSFET Parallel Pins Rule
+      ALL parallel pins on MOSFET packages must be explicitly connected.
+      TO-247-4 (4 pins): straightforward, one pin per function.
+      TOLL (12 pins): connect all Source pins together, all Drain pins together.
+      ```python
+      # TOLL example (IMT65R033M2H)
+      q[1] += gate_net
+      q[2] += ks_net
+      q[3,4,5,6,7,8,9] += source_net  # All Source pins
+      q[10,11,12] += drain_net          # All Drain pins
+      ```
+
+  - name: i2c_pullup
+    trigger:
+      type: bus_protocol_present
+      protocol: i2c
+    content: |
+      ## I2C Pull-up Rule
+      I2C bus needs 4.7k pull-up resistors on SDA and SCL lines.
+      ```python
+      r_sda = Part("test", "R", value="4.7k", footprint="test:R_0805")
+      r_scl = Part("test", "R", value="4.7k", footprint="test:R_0805")
+      vdd += r_sda[1], r_scl[1]
+      sda += r_sda[2]
+      scl += r_scl[2]
+      ```
+
+  - name: spi_cs_pullup
+    trigger:
+      type: bus_protocol_present
+      protocol: spi
+    content: |
+      ## SPI Chip Select Rule
+      SPI chip select needs a 10k pull-up resistor when idle.
+      ```python
+      r_cs = Part("test", "R", value="10k", footprint="test:R_0805")
+      vdd += r_cs[1]
+      cs += r_cs[2]
+      ```
+
+  - name: isolated_supply
+    trigger:
+      type: subcategory_present
+      subcategories: [isolated_dcdc]
+    content: |
+      ## Isolated Power Supply Rule
+      Primary side connects to main power domain. Secondary connects to gate driver or isolated sensor.
+      Polarity: +VOUT → VDD, 0V → GND2, -VOUT → VEE.
+      ```python
+      iso_dcdc[1] += vin_12v     # Primary +VIN
+      iso_dcdc[2] += gnd_pri     # Primary -VIN
+      iso_dcdc[3] += vdd_drv     # Secondary +VOUT (+15V)
+      iso_dcdc[4] += gnd_sec     # Secondary 0V
+      iso_dcdc[5] += vee_drv     # Secondary -VOUT (-9V)
+      ```

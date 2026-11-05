@@ -1,4 +1,4 @@
-# Task Configuration - centralizes task-specific verification parameters
+# Task Configuration — centralizes task-specific verification parameters
 # Replaces hardcoded task_id sets in phase2_checks.py, rule_checker.py, match_skeleton.py
 #
 # Schema per task:

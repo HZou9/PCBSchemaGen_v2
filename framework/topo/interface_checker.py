@@ -192,9 +192,9 @@ def _check_path_to_mosfet_gate(start_net, mosfet_gate_nets, index, snapshot):
     turn-on/turn-off control networks).
 
     Typical gate drive topologies:
-    1. Simple: Driver OUT -> R -> Gate
-    2. Separate Rg_on/Rg_off: Driver OUT -> R_on -> D_on -> Gate
-                              Driver OUT -> D_off -> R_off -> Gate
+    1. Simple: Driver OUT → R → Gate
+    2. Separate Rg_on/Rg_off: Driver OUT → R_on → D_on → Gate
+                              Driver OUT → D_off → R_off → Gate
     """
     if start_net in mosfet_gate_nets:
         return True

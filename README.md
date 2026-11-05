@@ -1,99 +1,166 @@
-# PCBSchemaGen — Benchmarks & Verifier
+# PCBSchemaGen: Benchmarks, Verifier and Refinement Code
 
-This repository provides the **two benchmark suites** and the **deterministic 5-layer verifier** from the paper
-*PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Board (PCB) Schematic Design with Structured Verification*.
+Code and data for *PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Board (PCB)
+Schematic Design with Structured Verification* (NeurIPS 2026, [arXiv:2602.00510](https://arxiv.org/abs/2602.00510)).
 
-It lets anyone (i) load the **227 PCB schematic-synthesis tasks**, and (ii) run the **deterministic structural verifier**
-that scores a candidate SKiDL design against real-IC pin- and topology-level constraints — no LLM, no API key,
-and no cached results required.
+The benchmarks are also on Hugging Face:
+[Hzou9/PCBSchemaGen-Benchmarks](https://huggingface.co/datasets/Hzou9/PCBSchemaGen-Benchmarks).
 
-## What's included
+## Versions
+
+| Tag | Contents |
+|---|---|
+| v2 (`e07c545`) | Benchmarks, KG, and the earlier reference-based checker in `framework/topo/`. |
+| **v3** | Adds the reference-free verifier used in the paper (`framework/verification_v2/`), the refinement loop, the policy-ablation module, the symbol library, run workspaces, tier and domain files, the KG ontology extension, the board-calibration tools, and data fixes (see `CHANGELOG.md`). |
+
+`framework/topo/` is the earlier reference-based checker. It is kept because the runner uses its
+SKiDL netlist extraction and error types; it is not the L3 topology check of the paper.
+
+## Layout
 
 ```
-PCBSchemaGen_v2/
-├── benchmarks/
-│   ├── pcbbench/benchmark.tsv                   # 62 hand-authored tasks (Easy/Medium/Hard)
-│   └── open_schematics/ose_165_task_specs.json  # 165 tasks from public schematics
-├── framework/
-│   ├── topo/                                    # the deterministic 5-layer verifier (self-contained)
-│   └── task_config.yaml                         # per-task verification parameters
-├── kg/kg_open_schematics.json                   # schema-induced KG for Open-Schematics-Eval
-├── component.json / kg_component.json / kg.json # schema-induced KG for PCBBench
-├── requirements.txt
-└── LICENSE
+benchmarks/
+  pcbbench/benchmark.tsv               62 hand-authored tasks
+  pcbbench/tiers.json                  17 Easy / 28 Medium / 17 Hard
+  open_schematics/ose_165_task_specs.json   165 tasks from public schematics
+  open_schematics/ose_165_benchmark.tsv     the same tasks in the runner's TSV format
+  open_schematics/tiers.json           40 Easy / 48 Medium / 77 Hard
+  domains.json                         50 raw task types -> 22 domains (PCBBench 17, OSE 16)
+component.json, kg_component.json, kg.json   48-entry KG library for PCBBench
+kg/kg_open_schematics.json             241-entry KG for Open-Schematics-Eval
+kg/component_open_schematics.json      component catalog for OSE runs
+kg/ose_kg_extension/                   ontology extension (12 roles, 118 pin assignments) and changelog
+library/                               KiCad symbol libraries used by SKiDL (see library/LICENSE.md)
+framework/
+  verification_v2/                     reference-free verifier
+  run_feedback_trials.py               batch runner (tasks x trials)
+  run_rex.py, rex_domain.py, rex_scheduler.py   refinement loop with Thompson Sampling
+  ablation_5strategy/                  arm-selection policies for the ablation
+  context_assembler.py, rule_trigger.py, design_rules.yaml, minimal_template.md   UCA prompt assembly
+  prompt_template*.md                  full-library prompt templates (incl. no-CoT / no-ICL variants)
+  role_compatibility.yaml, subcategory_templates.yaml   L1b and L2 rule tables
+  score_design.py                      score one SKiDL design
+  topo/                                SKiDL extraction, error types, earlier checker
+scripts/make_workspace.py              builds a run workspace for one suite
+tools/board_calibration/               KiCad source -> verifier input, for the 165 original OSE boards
 ```
-
-## Benchmarks at a glance
-
-| Suite | Tasks | Difficulty split | Real ICs | Domains |
-|---|---|---|---|---|
-| PCBBench (`benchmarks/pcbbench/benchmark.tsv`) | 62 | 17 Easy / 28 Medium / 17 Hard | 41 commercial | 22 |
-| Open-Schematics-Eval (`benchmarks/open_schematics/ose_165_task_specs.json`) | 165 | 40 Easy / 48 Medium / 77 Hard | 439 commercial | 22 |
-| **Total** | **227** | 57 / 76 / 94 | 480 | 22 |
-
-Each PCBBench task row specifies: task id, difficulty level, circuit type, the natural-language task,
-input/output nodes, input/output voltages, and the required-component set.
-
-## The deterministic 5-layer verifier
-
-The verifier scores a candidate schematic against structural constraints derived from real IC datasheets —
-fully deterministic, with no golden reference and no functional simulation:
-
-1. **L1 ERC** — electrical invariants (VDD/GND disjointness, power reachability, ground integrity)
-2. **L1b Role** — pin-role compatibility under the 32-role schema
-3. **L2 Template** — per-IC subcategory connection templates
-4. **L3 Topology** — subgraph isomorphism vs. canonical motifs (half-bridge, sync-buck, three-phase inverter, …)
-5. **L4 Power** — domain-specific power rules (Kelvin source, decoupling, isolation, gate-resistor)
-
-See the paper appendix (verification details) for the full predicate set and reward ladder.
 
 ## Install
 
+Python 3.10 or newer on Linux.
+
 ```bash
-python3 -m pip install -r requirements.txt   # networkx, pyyaml
+pip install -r requirements.txt
 ```
 
-## Using the verifier
+SKiDL needs the KiCad symbol libraries. Install KiCad 9 (on Ubuntu the symbols land in
+`/usr/share/kicad/symbols`, which the runner picks up automatically).
 
-The verifier is self-contained in `framework/topo/` (only depends on `networkx`). It exposes, among others:
+## Verifier
 
-```python
-from framework.topo import (
-    KGStore, index_snapshot,
-    check_system_topology, is_complex_task,
-    validate_complex_task, get_validation_feedback_for_llm,
-)
+`framework/verification_v2/verify_circuit(snapshot)` checks a netlist snapshot without any
+reference design. Before it runs, the generated code goes through a syntax check and a sandboxed
+SKiDL execution with KiCad ERC. The reward is set by the first failing check:
 
-# 1. Load the schema-induced KG (component.json + kg_component.json)
-kg = KGStore(base_dir=".")
+| Stage | Reward on failure |
+|---|---|
+| No code block | 0.0 |
+| Syntax error | 0.1 |
+| Runtime or ERC failure | 0.3 |
+| L1 electrical invariants | 0.3 |
+| L4 power-electronics invariants | 0.4 |
+| L1b pin-role compatibility | 0.5 |
+| L2 subcategory templates | 0.6 |
+| L3 topology signatures | 0.7 |
+| Switch-node check on a detected synchronous buck (`layer5_structural_kcl.py`) | 0.8 |
+| All checks pass | 1.0 |
 
-# 2. Index a candidate design snapshot (nets / parts extracted from a SKiDL build)
-snapshot = index_snapshot(...)
+The reward is piecewise constant: it is the value of the failing check, with no interpolation
+inside a check.
 
-# 3. Run the layered checks
-#    - system-level validation for Hard / complex tasks:
-report = validate_complex_task(...)
-#    - or per-layer checks: check_system_topology(...), run_phase2_checks(...)
+`framework/role_compatibility_calibration.yaml` holds three role pairs that the board calibration
+found over-strict (BJT emitter-base coupling, buck EN tied to VIN, ESD array on the protected line).
+They are off by default, so the default verifier matches the reported numbers. Set
+`PCBSG_ROLE_CALIBRATION=1` to enable them.
+
+## Running
+
+The runner expects one suite per workspace. Build it, then run from its `task/` folder:
+
+```bash
+python scripts/make_workspace.py --suite pcbbench --out ws_pcbbench
+cd ws_pcbbench/task
 ```
 
-Per-task verification parameters (match mode, enabled checks, skipped rules) live in
-`framework/task_config.yaml`. Exact function signatures are documented in each module's
-docstring under `framework/topo/` and in the paper appendix.
+Score a design you wrote yourself (no LLM call):
+
+```bash
+python score_design.py --task_id 17 path/to/design.py
+```
+
+Run the refinement loop on PCBBench, 5 trials per task, with any OpenAI-compatible endpoint
+(`--num-of-retry` sets the number of refinement steps):
+
+```bash
+export OPENAI_API_KEY=...
+python run_feedback_trials.py --task-range 1-65 --trials 5 \
+  --model google/gemma-4-31b-it --base-url https://openrouter.ai/api/v1 \
+  --scheduler rex --num-of-retry 3 --context-mode uca --verification v2 \
+  --component-info-mode kg+component --feedbacks full --parallel-threads 8 \
+  --results-path results/summary.csv
+```
+
+IDs not present in the suite are skipped. For Open-Schematics-Eval use `--suite ose` and
+`--task-range 101-265`. Add `--ontology-extension` to
+`make_workspace.py` to run with the extended KG.
+
+Policy and baseline settings:
+
+| Setting | Flags |
+|---|---|
+| Thompson Sampling (default) | `--scheduler rex` |
+| Refine latest (greedy) | `--scheduler greedy` |
+| UCB1, epsilon-greedy, binary TS, pass@4 | `--scheduler rex --strategy ucb1` (or `eps_greedy`, `ts_binary`, `pass_at_4`) |
+| Dirichlet-Multinomial | `--scheduler rex --strategy dm` |
+| Self-Refine | `--scheduler greedy --refine-style self_critique` |
+| Reflexion | `--scheduler rex --refine-style reflexion` |
+| Binary reward | `--binary-reward` |
+
+## Board calibration
+
+`tools/board_calibration/convert_and_verify.py` converts the original Open-Schematics boards behind
+the 165 OSE tasks from KiCad source to the verifier's input and runs the verifier on them.
+`board_selection.json` maps each task to its dataset row. It needs the `datasets` package and the
+[Open-Schematics dataset](https://huggingface.co/datasets/bshada/open-schematics).
+
+```bash
+python tools/board_calibration/convert_and_verify.py --dataset bshada/open-schematics --out calib.json
+```
 
 ## License
 
-Released under the MIT License (see `LICENSE`). Open-Schematics-Eval tasks are derived from the
-public `open-schematics` dataset (MIT). Vendor datasheets referenced during KG construction are
-cited, not redistributed.
+| Part | License |
+|---|---|
+| Code (`framework/`, `scripts/`, `tools/`) | [PolyForm Noncommercial 1.0.0](LICENSE) |
+| Benchmarks and KG (`benchmarks/`, `kg/`, `component.json`, `kg_component.json`, `kg.json`) | [MIT](LICENSE-DATA) |
+| Symbol libraries (`library/`) | terms of each symbol's source, see [library/LICENSE.md](library/LICENSE.md) |
+
+The code may be used for research, teaching and other noncommercial purposes. For commercial
+licensing, contact hzou@utexas.edu.
+
+Open-Schematics-Eval tasks are derived from the
+[open-schematics](https://huggingface.co/datasets/bshada/open-schematics) dataset (MIT). Vendor
+datasheets used to build the KG are cited, not redistributed.
 
 ## Citation
 
 ```bibtex
-@inproceedings{pcbschemagen2026,
+@inproceedings{zou2026pcbschemagen,
   title     = {PCBSchemaGen: Reward-Guided LLM Code Synthesis for Printed Circuit Board (PCB)
                Schematic Design with Structured Verification},
   author    = {Zou, Huanghaohe and Han, Peng and Nazerian, Emad and
                Zhang, Mafu and Guo, Zhicheng and Huang, Alex Q.},
-  year      = {2026},
+  booktitle = {Advances in Neural Information Processing Systems},
+  year      = {2026}
 }
 ```

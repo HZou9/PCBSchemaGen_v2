@@ -1,0 +1,256 @@
+# Per-Subcategory Connection Templates (Layer 2)
+#
+# Each IC subcategory declares what connections it MUST have to be considered
+# correctly wired. Reference-free: no need for a golden answer per task.
+
+templates:
+
+  # === Power ===
+  ldo:
+    description: Linear regulator (e.g., TLV1117-33)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 1
+      - type: decoupling_on_pin
+        pin_role: out
+        min_count: 1
+
+  buck_regulator:
+    description: Switching buck regulator IC (e.g., TPS54302)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: buck_vin
+        min_count: 1
+
+  isolated_dcdc:
+    description: Isolated DC-DC module (e.g., MGJ2D121505SC, NXE1S0303MC)
+    requires:
+      - type: distinct_nets
+        pin_roles: [primary_gnd, secondary_gnd]
+        message: "Primary and secondary GND must be on different nets (isolation)"
+      - type: decoupling_on_pin
+        pin_role: primary_vdd
+        min_count: 1
+      - type: decoupling_on_pin
+        pin_role: secondary_vdd
+        min_count: 1
+
+  # === Gate drivers ===
+  gate_driver:
+    description: Non-isolated gate driver (e.g., UCC27511)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 1
+
+  bootstrap_gate_driver:
+    description: Bootstrap half-bridge driver (e.g., UCC27211)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 1
+      - type: cap_between_pins
+        pin_roles: [halfbridge_hb, halfbridge_hs]
+        message: "Bootstrap capacitor must connect HB to HS pin"
+
+  isolated_gate_driver:
+    description: Isolated gate driver (e.g., UCC5390E, UCC21710)
+    requires:
+      - type: distinct_nets
+        pin_roles: [primary_gnd, secondary_gnd]
+      - type: decoupling_on_pin
+        pin_role: primary_vdd
+      - type: decoupling_on_pin
+        pin_role: secondary_vdd
+
+  # === Sensors / amplifiers ===
+  op_amp:
+    description: Operational amplifier (e.g., OPA328)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 1
+
+  current_sense_amp:
+    description: Current sense amplifier with shunt (e.g., INA240A1)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 1
+      # Shunt resistor check: sense_plus and sense_minus should be close in topology
+      - type: shunt_between
+        pin_roles: [sense_plus, sense_minus]
+
+  instrumentation_amp:
+    description: Instrumentation amplifier (e.g., INA333)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  power_monitor:
+    description: I2C power monitor (e.g., INA226)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+      - type: shunt_between
+        pin_roles: [sense_plus, sense_minus]
+
+  current_sensor:
+    description: Hall-effect current sensor (e.g., ACS37010)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  isolated_amplifier:
+    description: Isolated amplifier (e.g., AMC1350)
+    requires:
+      - type: distinct_nets
+        pin_roles: [primary_gnd, secondary_gnd]
+      - type: decoupling_on_pin
+        pin_role: primary_vdd
+      - type: decoupling_on_pin
+        pin_role: secondary_vdd
+
+  thermocouple_amp:
+    description: Thermocouple amplifier with cold junction (e.g., AD8495)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  rtd_interface:
+    description: RTD-to-digital converter (e.g., MAX31865)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  # === ADC/DAC ===
+  adc:
+    description: SPI ADC (e.g., ADS7042)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  dac:
+    description: SPI DAC (e.g., MCP4921)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  voltage_reference:
+    description: Precision voltage reference (e.g., REF3033)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+      - type: decoupling_on_pin
+        pin_role: out
+
+  # === MCU / Digital ===
+  mcu:
+    description: Microcontroller (e.g., STM32F103C8T6)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 2  # Multiple VDD pins each need decoupling
+
+  spi_flash:
+    description: SPI NOR flash (e.g., W25Q64JV)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+      - type: pull_up_on_pin
+        pin_role: spi_cs
+
+  i2c_eeprom:
+    description: I2C EEPROM (e.g., AT24C256)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+      - type: pull_up_on_pin
+        pin_role: i2c_sda
+      - type: pull_up_on_pin
+        pin_role: i2c_scl
+
+  sdram:
+    description: SDRAM (e.g., W9825G6KH)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 2
+
+  # === Communication ===
+  can_transceiver:
+    description: CAN bus transceiver (e.g., SN65HVD230)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  rs485_transceiver:
+    description: RS-485 transceiver (e.g., SP3485)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  usb_uart_bridge:
+    description: USB to UART bridge (e.g., CP2102N)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  digital_isolator:
+    description: Digital signal isolator (e.g., ISO7741)
+    requires:
+      - type: distinct_nets
+        pin_roles: [primary_gnd, secondary_gnd]
+      - type: decoupling_on_pin
+        pin_role: primary_vdd
+      - type: decoupling_on_pin
+        pin_role: secondary_vdd
+
+  i2c_isolator:
+    description: I2C bus isolator (e.g., ADUM1250)
+    requires:
+      - type: distinct_nets
+        pin_roles: [primary_gnd, secondary_gnd]
+
+  ethernet_controller:
+    description: Ethernet MAC/PHY (e.g., W5500)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+        min_count: 2
+
+  # === Battery management ===
+  battery_monitor:
+    description: Battery monitor AFE (e.g., BQ76920)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  battery_protection:
+    description: High-side FET controller (e.g., BQ76200)
+    requires: []  # Hard to check without deep knowledge
+
+  battery_charger:
+    description: Battery charger IC (e.g., BQ25895)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  # === Motor driver ===
+  motor_driver:
+    description: Stepper/BLDC driver (e.g., DRV8825)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  # === Supervisory ===
+  supervisory:
+    description: Voltage supervisor (e.g., TPS3808)
+    requires:
+      - type: decoupling_on_pin
+        pin_role: supply_vdd
+
+  esd_protection:
+    description: ESD protection diode array (e.g., TPD4E05U06)
+    requires: []  # Passive device, no decoupling needed

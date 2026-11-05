@@ -80,7 +80,7 @@ def check_rules(snapshot, rules, task_id=None):
                     message="UCC21710: OUTH (pin 4) and OUTL (pin 6) must each go through separate series resistors to the GATE net; CLMPI (pin 7) may connect to GATE. Do not tie OUTH/OUTL directly to CLMPI/GATE.",
                     component="UCC21710",
                     constraint=rule_type,
-                    suggestion="Add separate series gate resistors between OUTH->GATE and OUTL->GATE.",
+                    suggestion="Add separate series gate resistors between OUTH→GATE and OUTL→GATE.",
                 ))
                 continue
             _cat = {
@@ -432,7 +432,7 @@ def _parse_value(raw):
             return None
 
     import re
-    match = re.match(r"^([0-9]*\.?[0-9]+)\s*([A-Za-zuu]*)$", text)
+    match = re.match(r"^([0-9]*\.?[0-9]+)\s*([A-Za-zµu]*)$", text)
     if not match:
         return None
     base = float(match.group(1))
@@ -445,7 +445,7 @@ def _parse_value(raw):
         return base * 1e-12
     if suffix_lower in {"n"}:
         return base * 1e-9
-    if suffix_lower in {"u", "u"}:
+    if suffix_lower in {"u", "µ"}:
         return base * 1e-6
     if suffix_lower in {"k"}:
         return base * 1e3

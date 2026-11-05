@@ -1,0 +1,8 @@
+# Role pairs found over-strict in the board calibration on the 165 original OSE boards
+# (BJT emitter-base coupling, buck EN tied to VIN, ESD array on the protected line).
+# Not used for the numbers reported in the paper. Enable with PCBSG_ROLE_CALIBRATION=1.
+# Pairs are applied symmetrically.
+cross_pairs:
+  bjt_emitter: [bjt_base]
+  buck_en: [buck_vin]
+  esd_io: [usb_dp, usb_dm, usb_vbus, supply_gnd]

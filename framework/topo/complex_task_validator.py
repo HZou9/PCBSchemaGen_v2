@@ -143,9 +143,9 @@ def format_validation_report(passed, errors, warnings, task_id=None):
     lines.append("")
 
     if passed:
-        lines.append("[v] PASSED - All checks passed")
+        lines.append("✓ PASSED - All checks passed")
     else:
-        lines.append("[x] FAILED - Validation errors found")
+        lines.append("✗ FAILED - Validation errors found")
 
     if errors:
         lines.append("")

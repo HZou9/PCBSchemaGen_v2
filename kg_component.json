@@ -115,17 +115,17 @@
         {
           "num": 1,
           "name": "K",
-          "description": "Anode"
+          "description": "Cathode"
         },
         {
           "num": 2,
           "name": "A",
-          "description": "Cathode"
+          "description": "Anode"
         }
       ],
       "pin_roles": {
-        "K": "diode_anode",
-        "A": "diode_cathode"
+        "K": "diode_cathode",
+        "A": "diode_anode"
       },
       "generic_constraints": [],
       "subcategory": "diode"
@@ -1447,73 +1447,43 @@
       "pins": [
         {
           "num": 1,
-          "name": "1A",
-          "description": "Channel 1 input"
+          "name": "Rg",
+          "description": "Gain resistor terminal 1"
         },
         {
           "num": 2,
-          "name": "1Y",
-          "description": "Channel 1 output"
+          "name": "-",
+          "description": "Inverting input"
         },
         {
           "num": 3,
-          "name": "2A",
-          "description": "Channel 2 input"
+          "name": "+",
+          "description": "Non-inverting input"
         },
         {
           "num": 4,
-          "name": "2Y",
-          "description": "Channel 2 output"
+          "name": "V-",
+          "description": "Negative supply"
         },
         {
           "num": 5,
-          "name": "3A",
-          "description": "Channel 3 input"
+          "name": "Ref",
+          "description": "Reference voltage"
         },
         {
           "num": 6,
-          "name": "3Y",
-          "description": "Channel 3 output"
+          "name": "OUT",
+          "description": "Output"
         },
         {
           "num": 7,
-          "name": "GND",
-          "description": "Ground"
+          "name": "V+",
+          "description": "Positive supply"
         },
         {
           "num": 8,
-          "name": "4Y",
-          "description": "Channel 4 output"
-        },
-        {
-          "num": 9,
-          "name": "4A",
-          "description": "Channel 4 input"
-        },
-        {
-          "num": 10,
-          "name": "5Y",
-          "description": "Channel 5 output"
-        },
-        {
-          "num": 11,
-          "name": "5A",
-          "description": "Channel 5 input"
-        },
-        {
-          "num": 12,
-          "name": "6Y",
-          "description": "Channel 6 output"
-        },
-        {
-          "num": 13,
-          "name": "6A",
-          "description": "Channel 6 input"
-        },
-        {
-          "num": 14,
-          "name": "Vcc",
-          "description": "Positive supply"
+          "name": "Rg",
+          "description": "Gain resistor terminal 2"
         }
       ],
       "pin_roles": {
