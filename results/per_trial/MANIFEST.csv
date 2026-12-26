@@ -1,0 +1,48 @@
+file,paper_table,suite,model,setting,trials,tasks,pass_at_1
+pcbbench_main/deepseek-v3.2.csv,Main results,pcbbench,deepseek-v3.2,main,930,62,81.61
+pcbbench_main/devstral-24b.csv,Main results,pcbbench,devstral-24b,main,930,62,65.59
+pcbbench_main/gemini-3.1-flash-lite.csv,Main results,pcbbench,gemini-3.1-flash-lite,main,930,62,75.91
+pcbbench_main/gemini-3.1-pro.csv,Main results,pcbbench,gemini-3.1-pro,main,930,62,94.30
+pcbbench_main/gemma-4-31b.csv,Main results,pcbbench,gemma-4-31b,main,930,62,81.29
+pcbbench_main/gpt-5.4.csv,Main results,pcbbench,gpt-5.4,main,930,62,93.98
+pcbbench_main/internlm3-8b.csv,Main results,pcbbench,internlm3-8b,main,930,62,12.69
+pcbbench_main/llama4-scout.csv,Main results,pcbbench,llama4-scout,main,930,62,50.54
+pcbbench_main/minimax-m2.5.csv,Main results,pcbbench,minimax-m2.5,main,930,62,76.02
+pcbbench_main/qwen3-coder-30b.csv,Main results,pcbbench,qwen3-coder-30b,main,930,62,48.82
+pcbbench_main/qwen3.5-27b.csv,Main results,pcbbench,qwen3.5-27b,"main (two sweeps, column run)",1725,62,40.23
+ose_main/devstral-24b.csv,Main results,ose,devstral-24b,main,2475,165,25.09
+ose_main/gemini-3.1-flash-lite.csv,Main results,ose,gemini-3.1-flash-lite,main,2475,165,52.93
+ose_main/gemma-4-31b.csv,Main results,ose,gemma-4-31b,main,2445,163,69.78
+ose_main/gpt-5.4.csv,Main results,ose,gpt-5.4,main,2475,165,79.31
+ose_main/internlm3-8b.csv,Main results,ose,internlm3-8b,main,2475,165,2.30
+ose_main/llama4-scout.csv,Main results,ose,llama4-scout,main,2475,165,11.03
+ose_main/qwen3-coder-30b.csv,Main results,ose,qwen3-coder-30b,main,2475,165,18.30
+ose_main/qwen3.5-27b.csv,Main results,ose,qwen3.5-27b,main,2475,165,44.24
+ose_main/deepseek-v3.2.csv,Main results,ose,deepseek-v3.2,main,2475,165,45.25
+policy_ablation_n15/pass_at_4.csv,"Selection policy, block A",pcbbench,gemma-4-31b,pass_at_4,930,62,60.54
+policy_ablation_n15/eps_greedy.csv,"Selection policy, block A",pcbbench,gemma-4-31b,eps_greedy,930,62,75.27
+policy_ablation_n15/ts_binary.csv,"Selection policy, block A",pcbbench,gemma-4-31b,ts_binary,930,62,76.13
+policy_ablation_n15/ts_continuous.csv,"Selection policy, block A",pcbbench,gemma-4-31b,ts_continuous,930,62,75.91
+policy_ablation_n15/ucb1.csv,"Selection policy, block A",pcbbench,gemma-4-31b,ucb1,930,62,80.54
+policy_ablation_n15/greedy.csv,"Selection policy, block A",pcbbench,gemma-4-31b,greedy,930,62,81.61
+policy_rerun_n5/ts.csv,"Selection policy, block B",pcbbench,gemma-4-31b,ts,310,62,75.48
+policy_rerun_n5/dm.csv,"Selection policy, block B",pcbbench,gemma-4-31b,dm,310,62,75.48
+policy_rerun_n5/greedy.csv,"Selection policy, block B",pcbbench,gemma-4-31b,greedy,310,62,83.23
+policy_rerun_n5/self_refine.csv,"Selection policy, block B",pcbbench,gemma-4-31b,self_refine,310,62,82.58
+policy_rerun_n5/reflexion.csv,"Selection policy, block B",pcbbench,gemma-4-31b,reflexion,310,62,81.61
+reward_constants_n5/l1_0.24.csv,Reward-constant sensitivity,pcbbench,gemma-4-31b,l1_0.24,310,62,77.10
+reward_constants_n5/l4_0.32.csv,Reward-constant sensitivity,pcbbench,gemma-4-31b,l4_0.32,310,62,75.81
+reward_constants_n5/l1b_0.60.csv,Reward-constant sensitivity,pcbbench,gemma-4-31b,l1b_0.60,310,62,77.10
+reward_constants_n5/l2_0.48.csv,Reward-constant sensitivity,pcbbench,gemma-4-31b,l2_0.48,310,62,73.87
+reward_constants_n5/l3_0.56.csv,Reward-constant sensitivity,pcbbench,gemma-4-31b,l3_0.56,310,62,77.10
+reward_constants_n5/joint.csv,Reward-constant sensitivity,pcbbench,gemma-4-31b,joint,310,62,74.84
+component_ablation/kg_component_only.csv,"Component ablation, knowledge graph",pcbbench,gemma-4-31b,component-only,930,62,77.63
+component_ablation/kg_none.csv,"Component ablation, knowledge graph",pcbbench,gemma-4-31b,none,930,62,26.77
+component_ablation/feedback_category.csv,"Component ablation, feedback",pcbbench,gemma-4-31b,category-level,930,62,60.43
+component_ablation/feedback_pass_fail.csv,"Component ablation, feedback",pcbbench,gemma-4-31b,pass/fail,930,62,57.74
+component_ablation/reward_binary.csv,"Component ablation, reward signal",pcbbench,gemma-4-31b,binary,300,20,72.67
+component_ablation/reward_graded.csv,"Component ablation, reward signal",pcbbench,gemma-4-31b,graded,300,20,78.00
+context_icl/context_full.csv,Context assembly and ICL,pcbbench,gemma-4-31b,full library,300,20,83.67
+context_icl/context_two_stage.csv,Context assembly and ICL,pcbbench,gemma-4-31b,two-stage,300,20,80.00
+context_icl/context_uca.csv,Context assembly and ICL,pcbbench,gemma-4-31b,uca,300,20,78.00
+context_icl/context_uca_rerun.csv,Context assembly and ICL,pcbbench,gemma-4-31b,uca rerun,300,20,82.67

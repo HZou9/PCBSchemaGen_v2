@@ -206,8 +206,13 @@ class PCBDomain:
         return match.group(1) if match else None
 
     def _adaptive_temperature(self, error_type, reward):
-        """Adjust temperature relative to base_temperature."""
+        """Adjust temperature relative to base_temperature.
+
+        PCBSG_FIXED_TEMPERATURE=1 keeps every refinement call at base_temperature.
+        """
         base = self.base_temperature
+        if os.environ.get("PCBSG_FIXED_TEMPERATURE") == "1":
+            return base
         if error_type == "syntax":
             return max(0.1, base * 0.6)   # Small fix, conservative
         elif error_type == "erc":

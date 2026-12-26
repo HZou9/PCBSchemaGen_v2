@@ -2,6 +2,7 @@ __pycache__/
 *.pyc
 ws_*/
 results/
+!/results/
 .xdg/
 *_results/
 topo_cache/

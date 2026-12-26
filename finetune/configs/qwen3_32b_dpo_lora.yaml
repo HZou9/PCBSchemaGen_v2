@@ -1,0 +1,35 @@
+### Model
+model_name_or_path: Qwen/Qwen3-32B
+adapter_name_or_path: output/qwen3-32b-sft-lora
+template: qwen3
+
+### Method
+stage: dpo
+do_train: true
+finetuning_type: lora
+lora_target: all
+lora_rank: 64
+lora_alpha: 128
+
+### Dataset
+dataset: pcb_dpo_train
+cutoff_len: 8192
+pref_beta: 0.1
+pref_loss: sigmoid
+
+### Training
+output_dir: output/qwen3-32b-dpo-lora
+per_device_train_batch_size: 1
+gradient_accumulation_steps: 4
+learning_rate: 5.0e-5
+num_train_epochs: 1
+bf16: true
+flash_attn: auto
+deepspeed: examples/deepspeed/ds_z3_config.json
+
+### Saving
+logging_steps: 10
+save_strategy: steps
+save_steps: 200
+save_total_limit: 3
+report_to: none

@@ -36,11 +36,30 @@ def _load_kg():
     return _KG
 
 
+def _disabled_rule_names():
+    """Rule names listed in PCBSG_DISABLE_RULES (comma-separated) are not injected.
+
+    Example: PCBSG_DISABLE_RULES=skidl_syntax_reference removes the in-context SKiDL
+    example (the no-ICL ablation).
+    """
+    raw = os.environ.get("PCBSG_DISABLE_RULES", "")
+    names = {n.strip() for n in raw.split(",") if n.strip()}
+    rules = _load_rules()
+    known = {r["name"] for group in ("universal", "triggered") for r in rules.get(group, [])}
+    unknown = names - known
+    if unknown:
+        raise ValueError(f"PCBSG_DISABLE_RULES has unknown rule names: {sorted(unknown)}")
+    return names
+
+
 def get_universal_rules():
     """Return universal rules text (always injected, goes in system message)."""
     rules = _load_rules()
+    disabled = _disabled_rule_names()
     lines = []
     for rule in rules.get("universal", []):
+        if rule.get("name") in disabled:
+            continue
         lines.append(rule["content"].strip())
     return "\n\n".join(lines)
 
@@ -124,6 +143,9 @@ def get_triggered_rules(selected_ids, kg_store=None):
             # Fires only when ≥2 MOSFETs (half-bridge or multi-switch stages)
             if len(mosfet_ids) >= 2:
                 triggered.append(rule)
+
+    disabled = _disabled_rule_names()
+    triggered = [r for r in triggered if r.get("name") not in disabled]
 
     # Format output
     if not triggered:

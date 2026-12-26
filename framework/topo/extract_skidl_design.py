@@ -72,7 +72,12 @@ def snapshot_from_circuit(circuit):
         components.append(comp_entry)
 
     nets = list(nets_map.values())
-    return {"components": components, "nets": nets}
+    # SKiDL gives joined nets one common name and keeps the original names as aliases.
+    connected = set(nets_map)
+    for net in getattr(circuit, "nets", []):
+        if str(getattr(net, "name", "")) in nets_map:
+            connected.update(str(a) for a in getattr(net, "aliases", []) or [])
+    return {"components": components, "nets": nets, "connected_net_names": sorted(connected)}
 
 
 def snapshot_from_default_circuit():

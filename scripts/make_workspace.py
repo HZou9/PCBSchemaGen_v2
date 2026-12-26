@@ -9,6 +9,7 @@ layout below, with the suite's benchmark and knowledge graph at the workspace ro
         kg_component.json    knowledge graph (pin roles, constraints, subcategories)
         kg.json
         library/             KiCad symbol libraries used by SKiDL
+        sample design/       reference SKiDL designs (copy of sample_designs/)
         task/                copy of framework/
 
 Usage:
@@ -63,6 +64,10 @@ def main():
     shutil.copy2(os.path.join(ROOT, "kg.json"), os.path.join(out, "kg.json"))
     shutil.copytree(os.path.join(ROOT, "library"), os.path.join(out, "library"),
                     ignore=shutil.ignore_patterns("LICENSE*", "*.md"))
+    os.makedirs(os.path.join(out, "sample design"))
+    for name in sorted(os.listdir(os.path.join(ROOT, "sample_designs"))):
+        if name.endswith(".py"):
+            shutil.copy2(os.path.join(ROOT, "sample_designs", name), os.path.join(out, "sample design", name))
     shutil.copytree(os.path.join(ROOT, "framework"), os.path.join(out, "task"),
                     ignore=shutil.ignore_patterns("__pycache__"))
     print(f"workspace for {a.suite} ready: {out}")

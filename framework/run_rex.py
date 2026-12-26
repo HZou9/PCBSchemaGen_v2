@@ -5,7 +5,7 @@ exploration-exploitation in the iterative refinement loop.
 
 Usage:
     python3 run_rex.py --task_id 1 --model gemini-3-flash-preview \
-        --base_url https://api.linkapi.ai/v1 --api_key YOUR_KEY \
+        --base_url https://openrouter.ai/api/v1 --api_key YOUR_KEY \
         --max-steps 5 --feedback full --component_info_mode kg+component
 """
 
@@ -30,6 +30,7 @@ from topo import (
     rule_checker,
     complex_task_validator,
 )
+from verification_v2 import io_nets
 from rex_scheduler import rex_schedule
 from rex_domain import PCBDomain
 
@@ -618,6 +619,19 @@ def _empty_v2_info(failing_layer=None):
     }
 
 
+def _check_io_nets(snapshot):
+    """Optional --check-io-nets check; returns [] when it is off."""
+    if not io_nets.enabled():
+        return []
+    from topo.error_types import VerificationError, PHASE_KG, SEVERITY_CRITICAL, CAT_SYSTEM_TOPOLOGY
+    row = _load_benchmark()
+    nodes = io_nets.split_nodes(row.get("InputNodes", ""), row.get("OutputNodes", ""))
+    return [VerificationError(
+        phase=PHASE_KG, severity=SEVERITY_CRITICAL, category=CAT_SYSTEM_TOPOLOGY, message=err,
+        suggestion="Name the net as given in the task and connect it to the circuit.",
+    ) for err in io_nets.check_io_nets(snapshot, nodes)]
+
+
 def verify_code(code, task_id, attempt_idx):
     """Verify generated code through the full pipeline.
 
@@ -681,6 +695,10 @@ def verify_code(code, task_id, attempt_idx):
         if args.verification == "v2":
             # Use V2 result exclusively
             if v2_result.passed:
+                io_errors = _check_io_nets(gen_snapshot)
+                if io_errors:
+                    reward = 0.0 if getattr(args, 'binary_reward', False) else io_nets.IO_NETS_REWARD
+                    return False, reward, io_errors, "topology", {**v2_info, "failing_layer": "io_nets"}
                 return True, 1.0, [], "none", v2_info
             else:
                 from topo.error_types import VerificationError, PHASE_KG, SEVERITY_CRITICAL, CAT_SYSTEM_TOPOLOGY
@@ -947,12 +965,10 @@ if __name__ == "__main__":
         provider = "local_vllm"
     elif "openrouter" in base_url:
         provider = "openrouter"
-    elif "anthropic" in base_url or "co.yes.vg" in base_url:
+    elif "anthropic" in base_url:
         provider = "anthropic"
     elif "openai" in base_url:
         provider = "openai"
-    elif "linkapi" in base_url:
-        provider = "linkapi_proxy"
     else:
         provider = "unknown"
 

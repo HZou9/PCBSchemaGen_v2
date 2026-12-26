@@ -10,6 +10,8 @@ Usage:
             print(err)
 """
 
+import json
+import os
 from dataclasses import dataclass, field
 from typing import List, Optional
 
@@ -31,6 +33,33 @@ _LAYER_PRIORITY = [
     "layer3_topology_sigs",
     "layer5_structural_kcl",
 ]
+
+# Reward returned when a layer is the failing layer (Table 10 of the paper).
+DEFAULT_REWARD_MAP = {
+    "layer1_electrical":       0.3,
+    "layer4_power_invariants": 0.4,
+    "layer1b_role_matching":   0.5,
+    "layer2_subcat_templates": 0.6,
+    "layer3_topology_sigs":    0.7,
+    "layer5_structural_kcl":   0.8,
+}
+
+
+def layer_reward_map():
+    """Per-layer reward constants.
+
+    PCBSG_REWARD_MAP (JSON object, layer name -> value) overrides any subset of the
+    defaults, e.g. '{"layer1_electrical": 0.24}'. Used by the reward-constant sensitivity runs.
+    """
+    reward_map = dict(DEFAULT_REWARD_MAP)
+    raw = os.environ.get("PCBSG_REWARD_MAP", "").strip()
+    if raw:
+        override = json.loads(raw)
+        unknown = set(override) - set(DEFAULT_REWARD_MAP)
+        if unknown:
+            raise ValueError(f"PCBSG_REWARD_MAP has unknown layers: {sorted(unknown)}")
+        reward_map.update({k: float(v) for k, v in override.items()})
+    return reward_map
 
 
 @dataclass
@@ -94,14 +123,7 @@ def verify_circuit(snapshot, task_id=None, layers=None):
         all_errors.extend(errs)
 
     # Compute continuous reward and identify the (highest-priority) failing layer.
-    reward_map = {
-        "layer1_electrical":       0.3,
-        "layer4_power_invariants": 0.4,
-        "layer1b_role_matching":   0.5,
-        "layer2_subcat_templates": 0.6,
-        "layer3_topology_sigs":    0.7,
-        "layer5_structural_kcl":   0.8,
-    }
+    reward_map = layer_reward_map()
     failing_layer = None
     reward = 1.0
     if all_errors:

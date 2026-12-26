@@ -1,0 +1,9 @@
+### Merge LoRA adapter into base model for vLLM deployment
+model_name_or_path: Qwen/Qwen3-32B
+adapter_name_or_path: output/qwen3-32b-sft-lora
+template: qwen3
+finetuning_type: lora
+export_dir: output/qwen3-32b-merged
+export_size: 5
+export_device: cuda
+export_legacy_format: false

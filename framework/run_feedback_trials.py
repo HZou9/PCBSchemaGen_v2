@@ -732,7 +732,36 @@ def main():
     )
     parser.add_argument("--binary-reward", action="store_true",
                         help="Ablation: use binary reward (0/1) instead of continuous")
+    parser.add_argument("--reward-map", type=str, default=None,
+                        help='JSON object overriding per-layer reward constants, '
+                             'e.g. \'{"layer1_electrical": 0.24}\' (sets PCBSG_REWARD_MAP).')
+    parser.add_argument("--disable-rules", type=str, default=None,
+                        help="Comma-separated design_rules.yaml rule names to leave out of the prompt, "
+                             "e.g. skidl_syntax_reference (sets PCBSG_DISABLE_RULES).")
+    parser.add_argument("--fixed-temperature", action="store_true",
+                        help="Keep every refinement call at the base temperature (sets PCBSG_FIXED_TEMPERATURE=1).")
+    parser.add_argument("--check-io-nets", action="store_true",
+                        help="Also require every input/output node named in the task to be connected "
+                             "(sets PCBSG_CHECK_IO_NETS=1).")
     args = parser.parse_args()
+
+    # These settings reach the per-trial subprocesses through the environment;
+    # they are validated here so that a typo stops the run before any trial starts.
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    if args.reward_map:
+        os.environ["PCBSG_REWARD_MAP"] = args.reward_map
+        from verification_v2.engine import layer_reward_map
+        layer_reward_map()
+    if args.disable_rules:
+        os.environ["PCBSG_DISABLE_RULES"] = args.disable_rules
+        import rule_trigger
+        rule_trigger._disabled_rule_names()
+    if args.fixed_temperature:
+        os.environ["PCBSG_FIXED_TEMPERATURE"] = "1"
+    if args.check_io_nets:
+        if args.verification != "v2":
+            parser.error("--check-io-nets applies to --verification v2")
+        os.environ["PCBSG_CHECK_IO_NETS"] = "1"
 
     base_dir = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     benchmark_path = os.path.join(base_dir, "benchmark.tsv")

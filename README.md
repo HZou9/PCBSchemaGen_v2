@@ -11,10 +11,11 @@ The benchmarks are also on Hugging Face:
 | Tag | Contents |
 |---|---|
 | v2 (`e07c545`) | Benchmarks, KG, and the earlier reference-based checker in `framework/topo/`. |
-| **v3** | Adds the reference-free verifier used in the paper (`framework/verification_v2/`), the refinement loop, the policy-ablation module, the symbol library, run workspaces, tier and domain files, the KG ontology extension, the board-calibration tools, and data fixes (see `CHANGELOG.md`). |
+| v3 (`447ab02`) | Adds the reference-free verifier used in the paper (`framework/verification_v2/`), the refinement loop, the policy-ablation module, the symbol library, run workspaces, tier and domain files, the KG ontology extension, the board-calibration tools, and data fixes. |
+| **v4** | Adds the experiment script for every run in the paper, the reference SKiDL designs, per-trial score files for the paper's runs, and the fine-tuning code of the companion ECCE 2026 paper (see `CHANGELOG.md`). |
 
-`framework/topo/` is the earlier reference-based checker. It is kept because the runner uses its
-SKiDL netlist extraction and error types; it is not the L3 topology check of the paper.
+`framework/topo/` is the earlier reference-based checker. The runner uses its SKiDL netlist
+extraction and error types; the L3 topology check of the paper is `framework/verification_v2/layer3_topology_sigs.py`.
 
 ## Layout
 
@@ -37,12 +38,19 @@ framework/
   run_rex.py, rex_domain.py, rex_scheduler.py   refinement loop with Thompson Sampling
   ablation_5strategy/                  arm-selection policies for the ablation
   context_assembler.py, rule_trigger.py, design_rules.yaml, minimal_template.md   UCA prompt assembly
+  circuit_retriever.py                 reference-circuit retrieval (--hard-mode retrieval)
   prompt_template*.md                  full-library prompt templates (incl. no-CoT / no-ICL variants)
   role_compatibility.yaml, subcategory_templates.yaml   L1b and L2 rule tables
   score_design.py                      score one SKiDL design
   topo/                                SKiDL extraction, error types, earlier checker
+sample_designs/                        reference SKiDL designs for PCBBench tasks
+experiments/run_paper_experiments.sh   one command per experiment of the paper
+results/per_trial/                     per-trial scores of the paper's runs (see results/per_trial/README.md)
 scripts/make_workspace.py              builds a run workspace for one suite
+scripts/check_sample_designs.py        scores the reference designs (install check)
+scripts/check_release.py               pre-release check
 tools/board_calibration/               KiCad source -> verifier input, for the 165 original OSE boards
+finetune/                              ECCE 2026 fine-tuning code (see finetune/README.md)
 ```
 
 ## Install
@@ -53,8 +61,31 @@ Python 3.10 or newer on Linux.
 pip install -r requirements.txt
 ```
 
+`requirements-lock.txt` pins the exact versions of a tested environment (Python 3.12, KiCad 9.0).
+
 SKiDL needs the KiCad symbol libraries. Install KiCad 9 (on Ubuntu the symbols land in
 `/usr/share/kicad/symbols`, which the runner picks up automatically).
+
+Check the install by scoring the reference designs with the verifier (no LLM calls):
+
+```bash
+python scripts/check_sample_designs.py
+```
+
+### Serving open-weight models
+
+The open-weight models of the paper were served with vLLM 0.19 on A100-80GB GPUs, one OpenAI-compatible
+server per model, for example:
+
+```bash
+vllm serve google/gemma-4-31b-it --served-model-name gemma-4-31b \
+  --dtype bfloat16 --max-model-len 32768 --enable-prefix-caching --trust-remote-code \
+  --tensor-parallel-size 1 --port 8000
+```
+
+The runner sets the temperature of every call (base 0.5, scaled by the adaptive multipliers);
+top-p and top-k come from the model's `generation_config.json` (for Gemma-4-31B: top-p 0.95, top-k 64).
+Several servers can be passed to the runner as a comma-separated `--base-url`.
 
 ## Verifier
 
@@ -76,12 +107,12 @@ SKiDL execution with KiCad ERC. The reward is set by the first failing check:
 | All checks pass | 1.0 |
 
 The reward is piecewise constant: it is the value of the failing check, with no interpolation
-inside a check.
+inside a check. The constants live in `DEFAULT_REWARD_MAP` in `framework/verification_v2/engine.py`;
+`--reward-map` overrides any of them for a run.
 
 `framework/role_compatibility_calibration.yaml` holds three role pairs that the board calibration
 found over-strict (BJT emitter-base coupling, buck EN tied to VIN, ESD array on the protected line).
-They are off by default, so the default verifier matches the reported numbers. Set
-`PCBSG_ROLE_CALIBRATION=1` to enable them.
+They are off by default. Set `PCBSG_ROLE_CALIBRATION=1` to enable them.
 
 ## Running
 
@@ -95,7 +126,7 @@ cd ws_pcbbench/task
 Score a design you wrote yourself (no LLM call):
 
 ```bash
-python score_design.py --task_id 17 path/to/design.py
+python score_design.py --task_id 17 path/to/design.py   # add --check-io-nets to also check the I/O nodes
 ```
 
 Run the refinement loop on PCBBench, 5 trials per task, with any OpenAI-compatible endpoint
@@ -107,14 +138,17 @@ python run_feedback_trials.py --task-range 1-65 --trials 5 \
   --model google/gemma-4-31b-it --base-url https://openrouter.ai/api/v1 \
   --scheduler rex --num-of-retry 3 --context-mode uca --verification v2 \
   --component-info-mode kg+component --feedbacks full --parallel-threads 8 \
-  --results-path results/summary.csv
+  --results-path results/report.md
 ```
+
+Each run writes one row per trial to `task/feedback_runs/<run>/summary.csv` and a per-task
+Pass@1 / Pass@5 report to `--results-path`.
 
 IDs not present in the suite are skipped. For Open-Schematics-Eval use `--suite ose` and
 `--task-range 101-265`. Add `--ontology-extension` to
 `make_workspace.py` to run with the extended KG.
 
-Policy and baseline settings:
+Policy, baseline and ablation settings:
 
 | Setting | Flags |
 |---|---|
@@ -125,6 +159,41 @@ Policy and baseline settings:
 | Self-Refine | `--scheduler greedy --refine-style self_critique` |
 | Reflexion | `--scheduler rex --refine-style reflexion` |
 | Binary reward | `--binary-reward` |
+| Knowledge graph | `--component-info-mode kg+component` (default), `component`, `none` |
+| Verifier feedback | `--feedbacks full` (pin level), `weak` (category level), `none` (pass/fail) |
+| Context assembly | `--context-mode uca`, `two_stage`, `full` |
+| No in-context SKiDL example | `--disable-rules skidl_syntax_reference` |
+| Fixed temperature | `--fixed-temperature` |
+| Require every input/output node of the task to be connected | `--check-io-nets` |
+| Reward constants | `--reward-map '{"layer1_electrical": 0.24}'` |
+
+## Paper experiments
+
+`experiments/run_paper_experiments.sh` runs each experiment of the paper with the settings above.
+Run it from the `task/` folder of a workspace:
+
+```bash
+MODEL=gemma-4-31b BASE_URL=http://localhost:8000/v1 bash ../../experiments/run_paper_experiments.sh main
+```
+
+| Name | Experiment |
+|---|---|
+| `main` | main results (run once in a PCBBench workspace and once in an OSE workspace) |
+| `policy_a` | selection policies, block A (n=15) |
+| `policy_b` | selection policies and refinement baselines, block B (n=5) |
+| `reward_signal`, `knowledge_graph`, `feedback` | component ablation |
+| `context`, `icl` | context assembly and ICL |
+| `temperature` | Thompson Sampling x adaptive temperature |
+| `reward_constants` | reward-constant sensitivity |
+
+Each setting writes `<name>.csv` (one row per trial) and `<name>.md` (per-task report) to `$OUT`
+(default `results/`).
+
+## Per-trial results
+
+`results/per_trial/` holds one CSV per run reported in the paper, one row per trial, with the same
+columns a run of the runner produces (task, trial, tier, status, best reward, attempts, first passing
+attempt, failing layer, tokens, duration). `MANIFEST.csv` maps every file to its table and setting.
 
 ## Board calibration
 
@@ -137,16 +206,22 @@ the 165 OSE tasks from KiCad source to the verifier's input and runs the verifie
 python tools/board_calibration/convert_and_verify.py --dataset bshada/open-schematics --out calib.json
 ```
 
+## Fine-tuning (ECCE 2026)
+
+`finetune/` holds the code of *Fine-Tuned Offline Large-Language-Model (LLM) for Power Electronics PCB
+Schematic Synthesis* (ECCE 2026): the framework used to generate and verify the training pairs and to
+evaluate the models, the dataset builder, the LLaMA-Factory configurations and the evaluation scripts.
+See `finetune/README.md`.
+
 ## License
 
 | Part | License |
 |---|---|
-| Code (`framework/`, `scripts/`, `tools/`) | [PolyForm Noncommercial 1.0.0](LICENSE) |
-| Benchmarks and KG (`benchmarks/`, `kg/`, `component.json`, `kg_component.json`, `kg.json`) | [MIT](LICENSE-DATA) |
-| Symbol libraries (`library/`) | terms of each symbol's source, see [library/LICENSE.md](library/LICENSE.md) |
+| Code (`framework/`, `scripts/`, `tools/`, `experiments/`, `sample_designs/`, `finetune/`) | [MITNC-1.1](LICENSE) (MIT + No Capture, source-available) |
+| Benchmarks, KG and results (`benchmarks/`, `kg/`, `component.json`, `kg_component.json`, `kg.json`, `results/`, and the benchmark and KG files in `finetune/ecce_framework/`) | [MIT](LICENSE-DATA) |
+| Symbol libraries (`library/`, `finetune/ecce_framework/library/`) | terms of each symbol's source, see [library/LICENSE.md](library/LICENSE.md) |
 
-The code may be used for research, teaching and other noncommercial purposes. For commercial
-licensing, contact hzou@utexas.edu.
+The code of v3 was released under PolyForm Noncommercial 1.0.0.
 
 Open-Schematics-Eval tasks are derived from the
 [open-schematics](https://huggingface.co/datasets/bshada/open-schematics) dataset (MIT). Vendor

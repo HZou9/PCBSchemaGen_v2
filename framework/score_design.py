@@ -17,7 +17,11 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--task_id", type=int, required=True)
     ap.add_argument("design", help="Python file with the SKiDL design")
+    ap.add_argument("--check-io-nets", action="store_true",
+                    help="also require every input/output node named in the task to be connected")
     a = ap.parse_args()
+    if a.check_io_nets:
+        os.environ["PCBSG_CHECK_IO_NETS"] = "1"
 
     code = open(a.design, encoding="utf8").read()
     here = os.path.dirname(os.path.abspath(__file__))

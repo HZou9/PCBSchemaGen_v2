@@ -1,5 +1,32 @@
 # Changelog
 
+## v4
+
+Code
+- Added `experiments/run_paper_experiments.sh`: one command per experiment of the paper (main results,
+  selection policies in both protocols, component ablation, context and ICL, temperature factorial,
+  reward-constant sensitivity).
+- Runner options `--reward-map` (per-layer reward constants), `--disable-rules` (leave named
+  `design_rules.yaml` rules out of the prompt) and `--fixed-temperature` (no adaptive temperature).
+  Defaults are unchanged.
+- Runner and `score_design.py` option `--check-io-nets`: a design passes only if every input and output
+  node named in the task is connected (reward 0.9 otherwise). Off by default.
+- Added `framework/circuit_retriever.py`, used by `--hard-mode retrieval`.
+- Added `sample_designs/`: 51 reference SKiDL designs for PCBBench tasks, copied into the workspace by
+  `make_workspace.py`, and `scripts/check_sample_designs.py`, which scores them with the verifier.
+- Added `scripts/check_release.py`, the pre-release check.
+- Added `requirements-lock.txt` with the versions of a tested environment.
+- Added `finetune/` for the ECCE 2026 paper: the framework used to generate, verify and evaluate
+  (`ecce_framework/`), the dataset builder, the LLaMA-Factory configurations and the evaluation scripts.
+
+Data
+- Added `results/per_trial/`: per-trial scores of the paper's runs (main results on both suites,
+  selection policies, component ablation, context assembly, reward-constant sensitivity), with
+  `MANIFEST.csv`.
+
+License
+- Code: MITNC-1.1 (was PolyForm Noncommercial 1.0.0). Benchmarks, KG and results: MIT.
+
 ## v3
 
 Code
