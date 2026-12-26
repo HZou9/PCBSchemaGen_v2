@@ -217,11 +217,10 @@ See `finetune/README.md`.
 
 | Part | License |
 |---|---|
-| Code (`framework/`, `scripts/`, `tools/`, `experiments/`, `sample_designs/`, `finetune/`) | [MITNC-1.1](LICENSE) (MIT + No Capture, source-available) |
-| Benchmarks, KG and results (`benchmarks/`, `kg/`, `component.json`, `kg_component.json`, `kg.json`, `results/`, and the benchmark and KG files in `finetune/ecce_framework/`) | [MIT](LICENSE-DATA) |
+| Everything in this repository except the symbol libraries: code, benchmarks, KG, results, reference designs | [MITNC-1.1](LICENSE) (MIT + No Capture, source-available) |
 | Symbol libraries (`library/`, `finetune/ecce_framework/library/`) | terms of each symbol's source, see [library/LICENSE.md](library/LICENSE.md) |
 
-The code of v3 was released under PolyForm Noncommercial 1.0.0.
+v3 was released under PolyForm Noncommercial 1.0.0 (code) and MIT (benchmarks and KG).
 
 Open-Schematics-Eval tasks are derived from the
 [open-schematics](https://huggingface.co/datasets/bshada/open-schematics) dataset (MIT). Vendor

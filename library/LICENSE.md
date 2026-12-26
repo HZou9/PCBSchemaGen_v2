@@ -2,7 +2,7 @@
 
 `test.kicad_sym`, `ext_lib.kicad_sym` and `ext_lib2.kicad_sym` collect the KiCad symbols that the
 SKiDL designs in this project instantiate. They are not original work of the authors and are not
-covered by the repository's `LICENSE` or `LICENSE-DATA`. Each symbol keeps the terms of its source:
+covered by the repository's `LICENSE`. Each symbol keeps the terms of its source:
 
 - Symbols from the official KiCad libraries: CC-BY-SA 4.0 with the KiCad design exception
   (https://www.kicad.org/libraries/license/).

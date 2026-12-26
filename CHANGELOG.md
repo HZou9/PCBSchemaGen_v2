@@ -25,7 +25,8 @@ Data
   `MANIFEST.csv`.
 
 License
-- Code: MITNC-1.1 (was PolyForm Noncommercial 1.0.0). Benchmarks, KG and results: MIT.
+- Everything except the symbol libraries: MITNC-1.1 (code was PolyForm Noncommercial 1.0.0, benchmarks and
+  KG were MIT).
 
 ## v3
 
